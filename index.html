@@ -30,6 +30,7 @@ h2{flex:1;margin:0;font-size:1.25rem}
 .t{padding:8px 0;border-bottom:1px solid var(--line)}
 .t span{flex:1;overflow-wrap:anywhere}
 .t small{color:var(--mute)}
+.t a{text-decoration:none;font-size:1.2rem}
 .done span{text-decoration:line-through;opacity:.5}
 input[type=checkbox]{accent-color:var(--v);width:20px;height:20px}
 section form{margin-top:12px}
@@ -60,6 +61,12 @@ function el(tag,props={},...kids){const e=Object.assign(document.createElement(t
 function del(fn){const b=el('button',{className:'x',type:'button',textContent:'✕',title:'مسح'});b.onclick=()=>{if(b.dataset.sure)return fn();b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{delete b.dataset.sure;b.textContent='✕'},3000)};return b}
 const commit=()=>{save();render()};
 let cur=0;
+function cal(t){
+ const d=(t.daily?today():t.date).replace(/-/g,''),x=d+'T'+t.time.replace(':','')+'00';
+ const q=new URLSearchParams({action:'TEMPLATE',text:t.title,dates:x+'/'+x});
+ if(t.daily)q.set('recur','RRULE:FREQ=DAILY');
+ return el('a',{href:'https://calendar.google.com/calendar/render?'+q,target:'_blank',rel:'noopener',textContent:'🔔',title:'ضيف على Google Calendar'});
+}
 function render(){
  let all=0,ok=0;
  cur=Math.max(0,Math.min(cur,data.length-1));
@@ -71,7 +78,7 @@ function render(){
    const c=el('input',{type:'checkbox',checked:done,ariaLabel:t.title});
    c.onchange=()=>{t.done=c.checked?today():'';commit()};
    const when=(t.time||'بدون ميعاد')+(t.daily?' يوميًا':t.date?' يوم '+new Date(t.date+'T00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'');
-   return el('div',{className:'t'+(done?' done':'')},c,el('span',{},t.title+' ',el('small',{textContent:when})),del(()=>{s.tasks.splice(j,1);commit()}))});
+   return el('div',{className:'t'+(done?' done':'')},c,el('span',{},t.title+' ',el('small',{textContent:when})),t.time?cal(t):'',del(()=>{s.tasks.splice(j,1);commit()}))});
   const name=el('input',{type:'text',placeholder:'تاسك جديد',required:true}),time=el('input',{type:'time',ariaLabel:'الميعاد'});
   const rep=el('select',{ariaLabel:'التكرار'},el('option',{value:'',textContent:'في التاريخ ده'}),el('option',{value:'1',textContent:'يوميًا'}));
   const date=el('input',{type:'date',value:today(),required:true,ariaLabel:'التاريخ'});
