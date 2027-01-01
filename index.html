@@ -65,18 +65,20 @@ function render(){
  cur=Math.max(0,Math.min(cur,data.length-1));
  $('tabs').replaceChildren(...data.map((s,i)=>{const b=el('button',{type:'button',textContent:s.name,ariaPressed:String(i===cur)});b.onclick=()=>{cur=i;render()};return b}));
  const views=data.map((s,i)=>{
+  s.tasks.sort((a,b)=>((a.date||'')+a.time).localeCompare((b.date||'')+b.time));
   const rows=s.tasks.map((t,j)=>{
    const done=t.daily?t.done===today():!!t.done;all++;if(done)ok++;
    const c=el('input',{type:'checkbox',checked:done,ariaLabel:t.title});
    c.onchange=()=>{t.done=c.checked?today():'';commit()};
-   const when=(t.time||'بدون ميعاد')+(t.daily?' يوميًا':t.date?' '+t.date:'');
+   const when=(t.time||'بدون ميعاد')+(t.daily?' يوميًا':t.date?' يوم '+new Date(t.date+'T00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'');
    return el('div',{className:'t'+(done?' done':'')},c,el('span',{},t.title+' ',el('small',{textContent:when})),del(()=>{s.tasks.splice(j,1);commit()}))});
   const name=el('input',{type:'text',placeholder:'تاسك جديد',required:true}),time=el('input',{type:'time',ariaLabel:'الميعاد'});
-  const rep=el('select',{ariaLabel:'التكرار'},el('option',{value:'1',textContent:'يوميًا'}),el('option',{value:'',textContent:'مرة واحدة'}));
-  const f=el('form',{},name,time,rep,el('button',{textContent:'ضيف'}));
-  f.onsubmit=e=>{e.preventDefault();const now=new Date(),d=new Date(now);
-   if(!rep.value&&time.value&&time.value<now.toTimeString().slice(0,5))d.setDate(d.getDate()+1);
-   s.tasks.push({title:name.value,time:time.value,daily:!!rep.value,date:rep.value?'':d.toLocaleDateString('en-CA'),done:'',seen:''});commit()};
+  const rep=el('select',{ariaLabel:'التكرار'},el('option',{value:'',textContent:'في التاريخ ده'}),el('option',{value:'1',textContent:'يوميًا'}));
+  const date=el('input',{type:'date',value:today(),required:true,ariaLabel:'التاريخ'});
+  rep.onchange=()=>{date.hidden=date.disabled=!!rep.value};
+  const f=el('form',{},name,date,time,rep,el('button',{textContent:'ضيف'}));
+  f.onsubmit=e=>{e.preventDefault();
+   s.tasks.push({title:name.value,time:time.value,daily:!!rep.value,date:rep.value?'':date.value,done:'',seen:''});commit()};
   return el('section',{},el('header',{},el('h2',{textContent:s.name}),del(()=>{data.splice(i,1);commit()})),...rows,f)});
  $('grid').replaceChildren(...views.slice(cur,cur+1));
  $('prog').textContent=all?`خلصت ${ok} من ${all}`:'ضيف أول تاسك';
