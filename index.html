@@ -21,7 +21,9 @@ button.x{background:none;border:0;color:var(--mute)}
 :focus-visible{outline:2px solid #d9b3ff}
 form{display:flex;flex-wrap:wrap;gap:6px}
 form input[type=text]{flex:1 1 140px}
-#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#tabs button{background:var(--card);border-radius:20px;padding:8px 16px}
+#tabs button[aria-pressed=true]{background:var(--v);color:#000;font-weight:700}
 section{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--v);border-radius:12px;padding:14px}
 header,.t{display:flex;align-items:center;gap:8px}
 h2{flex:1;margin:0;font-size:1.25rem}
@@ -41,6 +43,7 @@ dialog::backdrop{background:#000c}
 <p class="prog" id="prog"></p>
 <div class="bar"><i id="fill"></i></div>
 <form id="addSec"><input type="text" id="secName" placeholder="اسم خانة جديدة" required><button>ضيف خانة</button></form>
+<nav id="tabs"></nav>
 <div id="grid"></div>
 </main>
 <dialog id="pop"><h2 id="popTask"></h2><p id="popMsg"></p><button id="popOk">يلا بينا</button></dialog>
@@ -56,9 +59,12 @@ function el(tag,props={},...kids){const e=Object.assign(document.createElement(t
 // asks for a second click before deleting
 function del(fn){const b=el('button',{className:'x',type:'button',textContent:'✕',title:'مسح'});b.onclick=()=>{if(b.dataset.sure)return fn();b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{delete b.dataset.sure;b.textContent='✕'},3000)};return b}
 const commit=()=>{save();render()};
+let cur=0;
 function render(){
  let all=0,ok=0;
- $('grid').replaceChildren(...data.map((s,i)=>{
+ cur=Math.max(0,Math.min(cur,data.length-1));
+ $('tabs').replaceChildren(...data.map((s,i)=>{const b=el('button',{type:'button',textContent:s.name,ariaPressed:String(i===cur)});b.onclick=()=>{cur=i;render()};return b}));
+ const views=data.map((s,i)=>{
   const rows=s.tasks.map((t,j)=>{
    const done=t.daily?t.done===today():!!t.done;all++;if(done)ok++;
    const c=el('input',{type:'checkbox',checked:done,ariaLabel:t.title});
@@ -71,11 +77,12 @@ function render(){
   f.onsubmit=e=>{e.preventDefault();const now=new Date(),d=new Date(now);
    if(!rep.value&&time.value&&time.value<now.toTimeString().slice(0,5))d.setDate(d.getDate()+1);
    s.tasks.push({title:name.value,time:time.value,daily:!!rep.value,date:rep.value?'':d.toLocaleDateString('en-CA'),done:'',seen:''});commit()};
-  return el('section',{},el('header',{},el('h2',{textContent:s.name}),del(()=>{data.splice(i,1);commit()})),...rows,f)}));
+  return el('section',{},el('header',{},el('h2',{textContent:s.name}),del(()=>{data.splice(i,1);commit()})),...rows,f)});
+ $('grid').replaceChildren(...views.slice(cur,cur+1));
  $('prog').textContent=all?`خلصت ${ok} من ${all}`:'ضيف أول تاسك';
  $('fill').style.width=(all?ok/all*100:0)+'%';
 }
-$('addSec').onsubmit=e=>{e.preventDefault();data.push({name:$('secName').value,tasks:[]});e.target.reset();commit()};
+$('addSec').onsubmit=e=>{e.preventDefault();data.push({name:$('secName').value,tasks:[]});cur=data.length-1;e.target.reset();commit()};
 const queue=[];
 function show(){if($('pop').open||!queue.length)return;$('popTask').textContent='وقت: '+queue.shift();$('popMsg').textContent=msgs[Math.random()*msgs.length|0];$('pop').showModal()}
 $('popOk').onclick=()=>$('pop').close();
