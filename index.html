@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>To Be Greatest In Your BloodLine</title>
+<meta name="claude:search" content="A task planner with custom sections and timed tasks. Add sections and tasks, tick them off, and get a random motivational message when a task is due while the page is open. Black and purple, in Arabic.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#110720;--line:#3b1d66;--v:#9d4edd;--text:#f1e9ff;--mute:#a997c4;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#3a0f6e,var(--bg) 60%) var(--bg);min-height:100vh;color:var(--text);font-family:Cairo,sans-serif;padding:24px 16px}
+main{max-width:900px;margin:auto}
+h1{font-family:Cinzel,serif;text-align:center;direction:ltr;font-size:clamp(1.7rem,6vw,3rem);margin:12px 0;color:#d9b3ff;text-shadow:0 0 24px var(--v)}
+.prog{text-align:center;color:var(--mute)}
+.bar{height:8px;background:var(--card);border-radius:8px;overflow:hidden;margin-bottom:24px}
+.bar i{display:block;height:100%;background:var(--v);width:0;transition:width .3s}
+input,select,button{font:inherit;color:var(--text);background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0}
+button{cursor:pointer;background:#4c1d95}
+button.x{background:none;border:0;color:var(--mute)}
+:focus-visible{outline:2px solid #d9b3ff}
+form{display:flex;flex-wrap:wrap;gap:6px}
+form input[type=text]{flex:1 1 140px}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+section{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--v);border-radius:12px;padding:14px}
+header,.t{display:flex;align-items:center;gap:8px}
+h2{flex:1;margin:0;font-size:1.25rem}
+.t{padding:8px 0;border-bottom:1px solid var(--line)}
+.t span{flex:1;overflow-wrap:anywhere}
+.t small{color:var(--mute)}
+.done span{text-decoration:line-through;opacity:.5}
+input[type=checkbox]{accent-color:var(--v);width:20px;height:20px}
+section form{margin-top:12px}
+dialog{background:var(--card);color:var(--text);border:2px solid var(--v);border-radius:16px;box-shadow:0 0 60px var(--v);max-width:360px;text-align:center}
+dialog::backdrop{background:#000c}
+</style>
+</head>
+<body>
+<main>
+<h1>To Be Greatest In Your BloodLine</h1>
+<p class="prog" id="prog"></p>
+<div class="bar"><i id="fill"></i></div>
+<form id="addSec"><input type="text" id="secName" placeholder="اسم خانة جديدة" required><button>ضيف خانة</button></form>
+<div id="grid"></div>
+</main>
+<dialog id="pop"><h2 id="popTask"></h2><p id="popMsg"></p><button id="popOk">يلا بينا</button></dialog>
+<script>
+const KEY='bloodline',$=id=>document.getElementById(id);
+const msgs=['قوم دلوقتي، نسختك اللي بتحلم بيها بتتبني في اللحظة دي.','مش لازم تكون متحمس، لازم بس تبدأ.','خطوة صغيرة النهارده أحسن من خطة عظيمة بكرة.','تعبك ده استثمار في نفسك وفي أهلك.','ابدأ بخمس دقايق بس، والباقي هييجي.','استعن بالله ولا تعجز.','اللي بيكمل وهو تعبان شوية بيوصل. بس ماتنساش تنام.','إنت بتبني حاجة اللي بعدك هيفتخر بيها.'];
+const sec=(name,...t)=>({name,tasks:t.map(([title,time])=>({title,time,daily:true,done:'',seen:''}))});
+let data=[sec('الدين',['ورد القرآن','05:30']),sec('الجامعة',['مذاكرة الجامعة','06:00']),sec('eJPT والسايبر',['لاب عملي','20:45']),sec('الشغل وسيستم أدمن',['اتعلم حاجة في السيرفرات','13:00']),sec('الجيم',['التمرين','18:30'])];
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))data=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+// asks for a second click before deleting
+function del(fn){const b=el('button',{className:'x',type:'button',textContent:'✕',title:'مسح'});b.onclick=()=>{if(b.dataset.sure)return fn();b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{delete b.dataset.sure;b.textContent='✕'},3000)};return b}
+const commit=()=>{save();render()};
+function render(){
+ let all=0,ok=0;
+ $('grid').replaceChildren(...data.map((s,i)=>{
+  const rows=s.tasks.map((t,j)=>{
+   const done=t.daily?t.done===today():!!t.done;all++;if(done)ok++;
+   const c=el('input',{type:'checkbox',checked:done,ariaLabel:t.title});
+   c.onchange=()=>{t.done=c.checked?today():'';commit()};
+   const when=(t.time||'بدون ميعاد')+(t.daily?' يوميًا':t.date?' '+t.date:'');
+   return el('div',{className:'t'+(done?' done':'')},c,el('span',{},t.title+' ',el('small',{textContent:when})),del(()=>{s.tasks.splice(j,1);commit()}))});
+  const name=el('input',{type:'text',placeholder:'تاسك جديد',required:true}),time=el('input',{type:'time',ariaLabel:'الميعاد'});
+  const rep=el('select',{ariaLabel:'التكرار'},el('option',{value:'1',textContent:'يوميًا'}),el('option',{value:'',textContent:'مرة واحدة'}));
+  const f=el('form',{},name,time,rep,el('button',{textContent:'ضيف'}));
+  f.onsubmit=e=>{e.preventDefault();const now=new Date(),d=new Date(now);
+   if(!rep.value&&time.value&&time.value<now.toTimeString().slice(0,5))d.setDate(d.getDate()+1);
+   s.tasks.push({title:name.value,time:time.value,daily:!!rep.value,date:rep.value?'':d.toLocaleDateString('en-CA'),done:'',seen:''});commit()};
+  return el('section',{},el('header',{},el('h2',{textContent:s.name}),del(()=>{data.splice(i,1);commit()})),...rows,f)}));
+ $('prog').textContent=all?`خلصت ${ok} من ${all}`:'ضيف أول تاسك';
+ $('fill').style.width=(all?ok/all*100:0)+'%';
+}
+$('addSec').onsubmit=e=>{e.preventDefault();data.push({name:$('secName').value,tasks:[]});e.target.reset();commit()};
+const queue=[];
+function show(){if($('pop').open||!queue.length)return;$('popTask').textContent='وقت: '+queue.shift();$('popMsg').textContent=msgs[Math.random()*msgs.length|0];$('pop').showModal()}
+$('popOk').onclick=()=>$('pop').close();
+$('pop').onclose=show;
+let day=today();
+function tick(){
+ if(day!==today()){day=today();render()}
+ const n=new Date(),mins=n.getHours()*60+n.getMinutes();
+ data.forEach(s=>s.tasks.forEach(t=>{
+  if(!t.time||t.seen===day||(t.daily?t.done===day:t.done||t.date!==day))return;
+  const [h,m]=t.time.split(':').map(Number),late=mins-(h*60+m);
+  if(late>=0&&late<=30){t.seen=day;queue.push(t.title);save()}
+ }));
+ show();
+}
+render();tick();setInterval(tick,15000);
+</script>
+</body>
+</html>
